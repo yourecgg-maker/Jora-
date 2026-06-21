@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Открытка для Жоры</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: -apple-system, 'Arial', sans-serif;
+            touch-action: manipulation;
+        }
+        .card-container {
+            perspective: 1000px;
+            width: 400px;
+            height: 500px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+            transform-style: preserve-3d;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            will-change: transform;
+        }
+        .card.open {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+            -webkit-backface-visibility: hidden;
+        }
+        .front {
+            background: linear-gradient(145deg, #ff6b6b, #ee5a24);
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.2);
+        }
+        .front::after {
+            content: "✉️";
+            font-size: 4rem;
+            margin-top: 20px;
+        }
+        .back {
+            background: #fff5e6;
+            transform: rotateY(180deg);
+            border: 2px solid #f0c27a;
+        }
+        .back .emoji {
+            font-size: 4rem;
+        }
+        .back h1 {
+            font-size: 2.8rem;
+            color: #d35400;
+            margin-bottom: 5px;
+        }
+        .back p {
+            font-size: 2rem;
+            color: #2c3e50;
+            font-weight: bold;
+            margin-top: 10px;
+            background: #f1c40f;
+            padding: 12px 25px;
+            border-radius: 12px;
+            transform: rotate(-2deg);
+            box-shadow: 0 4px 0 #d4ac0d;
+        }
+        .back .sub {
+            margin-top: 25px;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+        .hint {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            pointer-events: none;
+            opacity: 0.8;
+        }
+        @media (max-width: 500px) {
+            .card-container {
+                width: 300px;
+                height: 380px;
+            }
+            .front {
+                font-size: 1.5rem;
+            }
+            .back h1 {
+                font-size: 2.2rem;
+            }
+            .back p {
+                font-size: 1.5rem;
+                padding: 10px 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card-container" id="cardContainer">
+        <div class="card" id="card">
+            <div class="card-face front">
+                <div>Открой меня</div>
+                <div style="font-size:1.2rem; margin-top:10px;">👇</div>
+            </div>
+            <div class="card-face back">
+                <div class="emoji">🧔</div>
+                <h1>Жора!</h1>
+                <p>Ебать ты эндурист!</p>
+                <div class="sub">(кликни, чтобы закрыть)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hint">Нажми на открытку</div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const card = document.getElementById('card');
+            const container = document.getElementById('cardContainer');
+            let isOpen = false;
+
+            // Функция для озвучки
+            function speakPhrase() {
+                if (!window.speechSynthesis) {
+                    alert('Ваш браузер не поддерживает синтез речи. Но фраза: "Жора, ебать ты эндурист!"');
+                    return;
+                }
+                window.speechSynthesis.cancel();
+
+                const utterance = new SpeechSynthesisUtterance('Жора, ебать ты эндурист!');
+                utterance.lang = 'ru-RU';
+                utterance.rate = 0.9;
+                utterance.pitch = 0.8;
+
+                // Ищем русский голос (для iOS это работает)
+                const voices = window.speechSynthesis.getVoices();
+                const ruVoice = voices.find(v => v.lang.startsWith('ru'));
+                if (ruVoice) {
+                    utterance.voice = ruVoice;
+                }
+
+                // На iOS speechSynthesis требует вызова после жеста, у нас он есть
+                window.speechSynthesis.speak(utterance);
+            }
+
+            // Предзагрузка голосов (на iOS это помогает)
+            if (window.speechSynthesis) {
+                window.speechSynthesis.getVoices();
+                window.speechSynthesis.onvoiceschanged = function () {
+                    window.speechSynthesis.getVoices();
+                };
+            }
+
+            // Универсальная функция переключения (для click и touch)
+            function toggleCard(e) {
+                e.preventDefault(); // предотвращает двойное срабатывание на iOS
+                isOpen = !isOpen;
+                if (isOpen) {
+                    card.classList.add('open');
+                    // Запускаем речь с небольшой задержкой, чтобы анимация успела начаться
+                    setTimeout(function () {
+                        speakPhrase();
+                    }, 300);
+                } else {
+                    card.classList.remove('open');
+                    if (window.speechSynthesis) {
+                        window.speechSynthesis.cancel();
+                    }
+                }
+            }
+
+            // Вешаем обработчики и на click, и на touchstart (для мгновенного отклика)
+            container.addEventListener('click', toggleCard);
+            container.addEventListener('touchstart', toggleCard, { passive: false });
+
+            // Чтобы избежать конфликтов, отключаем стандартное поведение при тапе
+            container.addEventListener('touchmove', function (e) {
+                e.preventDefault();
+            }, { passive: false });
+        });
+    </script>
+
+</body>
+</html>
